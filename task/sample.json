@@ -1,0 +1,11 @@
+{
+  "devices": [
+    {"name": "demo-host", "generation": 1},
+    {"name": "demo-host", "generation": 2}
+  ],
+  "baseline": {"group": "hall", "revision": "v2", "required": ["disk_encryption", "app_control", "audit"]},
+  "receipts": [
+    {"id": "first", "deviceGeneration": 1, "control": "disk_encryption", "enabled": true},
+    {"id": "rollback", "deviceGeneration": 2, "control": "audit", "sourceCheckpoint": "definite"}
+  ]
+}
