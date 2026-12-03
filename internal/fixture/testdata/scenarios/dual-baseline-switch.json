@@ -1,0 +1,65 @@
+{
+  "meta": {"name": "dual-baseline-switch", "description": "One atomic switch receipt activates org tier org-v2 and group tier hall-v2 together. Old checkpoint is judged under the old two-tier merge, new change under the new merge; no intermediate mixed tier state is ever evaluated."},
+  "devices": [
+    {"name": "T-BL", "scope": "terminal", "group": "hall",
+     "generations": [{"seq": 1, "id": "T-BL#g1", "install_id": "inst-bl-0001", "group": "hall"}]}
+  ],
+  "baseline_initial": [
+    {"tier": "org", "group": "", "revision": "org-v1"},
+    {"tier": "group", "group": "hall", "revision": "v1"}
+  ],
+  "baselines": [
+    {
+      "id": "bl-org-v1", "tier": "org", "group": "", "revision": "org-v1", "scope": "terminal",
+      "requirements": [
+        {"control": "disk_encryption", "item": "cipher", "op": "eq", "value": "AES-128"},
+        {"control": "audit", "item": "log_level", "op": "eq", "value": "basic"}
+      ]
+    },
+    {
+      "id": "bl-org-v2", "tier": "org", "group": "", "revision": "org-v2", "scope": "terminal",
+      "requirements": [
+        {"control": "disk_encryption", "item": "cipher", "op": "eq", "value": "AES-256"},
+        {"control": "audit", "item": "log_level", "op": "eq", "value": "full"}
+      ]
+    },
+    {
+      "id": "bl-hall-v1", "tier": "group", "group": "hall", "revision": "v1", "scope": "terminal",
+      "requirements": [
+        {"control": "app_control", "item": "policy_enforced", "op": "eq", "value": true}
+      ]
+    },
+    {
+      "id": "bl-hall-v2", "tier": "group", "group": "hall", "revision": "v2", "scope": "terminal",
+      "requirements": [
+        {"control": "app_control", "item": "policy_enforced", "op": "eq", "value": true},
+        {"control": "app_control", "item": "mode", "op": "eq", "value": "enforce"}
+      ]
+    }
+  ],
+  "receipts": [
+    {"id": "SW-DUAL", "kind": "baseline_switch",
+     "activations": [
+       {"tier": "org", "group": "", "revision": "org-v2"},
+       {"tier": "group", "group": "hall", "revision": "v2"}
+     ],
+     "note": "two-level baseline simultaneous switch in one atomic receipt"},
+    {"id": "OLD-CP", "kind": "checkpoint", "gen": "T-BL#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "baseline_refs": ["bl-org-v1", "bl-hall-v1"],
+     "note": "known-good checkpoint under the old two-tier baseline"},
+    {"id": "NEW-CHG", "kind": "change", "gen": "T-BL#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "depends_on": ["SW-DUAL"], "baseline_refs": ["bl-org-v2", "bl-hall-v2"]},
+    {"id": "OLD-RB", "kind": "rollback", "gen": "T-BL#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "sourceCheckpoint": "OLD-CP", "depends_on": ["OLD-CP"],
+     "baseline_refs": ["bl-org-v1", "bl-hall-v1"]}
+  ],
+  "blocks": [
+    {"id": "B-OLD-DE", "export": "disk_encryption", "gen": "T-BL#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-old", "attached_receipt": "OLD-CP", "items": {"encryption_enabled": true, "cipher": "AES-128"}},
+    {"id": "B-OLD-AC", "export": "app_control", "gen": "T-BL#g1", "control": "app_control", "group": "hall", "control_version": "ac-old", "attached_receipt": "OLD-CP", "items": {"policy_enforced": true, "mode": "audit"}},
+    {"id": "B-OLD-AU", "export": "audit", "gen": "T-BL#g1", "control": "audit", "group": "hall", "control_version": "au-old", "attached_receipt": "OLD-CP", "items": {"enabled": true, "log_level": "basic"}},
+
+    {"id": "B-NEW-DE", "export": "disk_encryption", "gen": "T-BL#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-new", "attached_receipt": "NEW-CHG", "items": {"encryption_enabled": true, "cipher": "AES-256"}},
+    {"id": "B-NEW-AC", "export": "app_control", "gen": "T-BL#g1", "control": "app_control", "group": "hall", "control_version": "ac-new", "attached_receipt": "NEW-CHG", "items": {"policy_enforced": true, "mode": "enforce"}},
+    {"id": "B-NEW-AU", "export": "audit", "gen": "T-BL#g1", "control": "audit", "group": "hall", "control_version": "au-new", "attached_receipt": "NEW-CHG", "items": {"enabled": true, "log_level": "full"}}
+  ]
+}

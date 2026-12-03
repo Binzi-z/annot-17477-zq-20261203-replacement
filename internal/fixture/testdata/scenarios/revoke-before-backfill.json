@@ -1,0 +1,41 @@
+{
+  "meta": {"name": "revoke-before-backfill", "description": "Erroneous checkpoint CP-BAD is revoked before the supplementary checkpoint arrives. The signed ACC-OLD keeps its original view; the current view has no proof."},
+  "devices": [
+    {"name": "T-RB", "scope": "terminal", "group": "hall",
+     "generations": [{"seq": 1, "id": "T-RB#g1", "install_id": "inst-rb-0001", "group": "hall"}]}
+  ],
+  "baseline_initial": [{"tier": "group", "group": "hall", "revision": "v1"}],
+  "baselines": [
+    {
+      "id": "bl-audit-v1", "tier": "group", "group": "hall", "revision": "v1", "scope": "terminal",
+      "requirements": [
+        {"control": "audit", "item": "enabled", "op": "eq", "value": true}
+      ]
+    }
+  ],
+  "receipts": [
+    {
+      "id": "CP-BAD", "kind": "checkpoint", "gen": "T-RB#g1", "controls": ["audit"],
+      "group": "hall", "baseline_refs": ["bl-audit-v1"], "control_version": "au-1.0",
+      "note": "erroneous checkpoint: provenance later found wrong; revoked"
+    }
+  ],
+  "blocks": [
+    {"id": "B-BAD-AUD", "export": "audit", "gen": "T-RB#g1", "control": "audit",
+     "group": "hall", "control_version": "au-1.0", "attached_receipt": "CP-BAD",
+     "items": {"enabled": true}}
+  ],
+  "revocations": [
+    {"receipt_id": "CP-BAD", "revoked_at": "2026-12-02T10:00:00Z", "reason": "checkpoint export linkage mismatched the device generation"}
+  ],
+  "signed": [
+    {
+      "id": "ACC-OLD-1", "gen": "T-RB#g1", "control": "audit",
+      "classification": "always_compliant", "control_versions": ["au-1.0"],
+      "receipt_ids": ["CP-BAD"], "block_ids": ["B-BAD-AUD"],
+      "signed_at": "2026-12-01T09:00:00Z", "signed_by": "acceptance-bot",
+      "view_digest": "sha256:frozen-view-cp-bad",
+      "note": "signed on the pre-revocation view; retained unchanged"
+    }
+  ]
+}

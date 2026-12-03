@@ -1,0 +1,53 @@
+{
+  "meta": {"name": "half-rollback", "description": "HR-CP proves disk_encryption and app_control but not audit; HR-RB claims all three. Only the two checkpoint-proven controls may be restored. T-HR2 has a complete checkpoint as contrast."},
+  "devices": [
+    {"name": "T-HR", "scope": "terminal", "group": "hall",
+     "generations": [{"seq": 1, "id": "T-HR#g1", "install_id": "inst-hr-0001", "group": "hall"}]},
+    {"name": "T-HR2", "scope": "terminal", "group": "hall",
+     "generations": [{"seq": 1, "id": "T-HR2#g1", "install_id": "inst-hr-0002", "group": "hall"}]}
+  ],
+  "baseline_initial": [{"tier": "group", "group": "hall", "revision": "v1"}],
+  "baselines": [
+    {
+      "id": "bl-hall-v1", "tier": "group", "group": "hall", "revision": "v1", "scope": "terminal",
+      "requirements": [
+        {"control": "disk_encryption", "item": "encryption_enabled", "op": "eq", "value": true},
+        {"control": "app_control", "item": "policy_enforced", "op": "eq", "value": true},
+        {"control": "audit", "item": "enabled", "op": "eq", "value": true}
+      ]
+    }
+  ],
+  "receipts": [
+    {"id": "HR-CHG", "kind": "change", "gen": "T-HR#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "baseline_refs": ["bl-hall-v1"]},
+    {"id": "HR-CP", "kind": "checkpoint", "gen": "T-HR#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "baseline_refs": ["bl-hall-v1"],
+     "note": "partial checkpoint: audit export row missing"},
+    {"id": "HR-RB", "kind": "rollback", "gen": "T-HR#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "sourceCheckpoint": "HR-CP", "depends_on": ["HR-CP"], "baseline_refs": ["bl-hall-v1"],
+     "note": "half rollback: audit cannot be restored from HR-CP"},
+    {"id": "HR-RP", "kind": "republish", "gen": "T-HR#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "depends_on": ["HR-RB"], "baseline_refs": ["bl-hall-v1"]},
+
+    {"id": "HR2-CP", "kind": "checkpoint", "gen": "T-HR2#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "baseline_refs": ["bl-hall-v1"], "note": "complete checkpoint"},
+    {"id": "HR2-RB", "kind": "rollback", "gen": "T-HR2#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "sourceCheckpoint": "HR2-CP", "depends_on": ["HR2-CP"], "baseline_refs": ["bl-hall-v1"]}
+  ],
+  "blocks": [
+    {"id": "B-HR-DE-CHG", "export": "disk_encryption", "gen": "T-HR#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "HR-CHG", "items": {"encryption_enabled": true}},
+    {"id": "B-HR-AC-CHG", "export": "app_control", "gen": "T-HR#g1", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "HR-CHG", "items": {"policy_enforced": true}},
+    {"id": "B-HR-AU-CHG", "export": "audit", "gen": "T-HR#g1", "control": "audit", "group": "hall", "control_version": "au-1", "attached_receipt": "HR-CHG", "items": {"enabled": true}},
+
+    {"id": "B-HR-DE-CP", "export": "disk_encryption", "gen": "T-HR#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "HR-CP", "items": {"encryption_enabled": true}},
+    {"id": "B-HR-AC-CP", "export": "app_control", "gen": "T-HR#g1", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "HR-CP", "items": {"policy_enforced": true}},
+
+    {"id": "B-HR-DE-RP", "export": "disk_encryption", "gen": "T-HR#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "HR-RP", "items": {"encryption_enabled": true}},
+    {"id": "B-HR-AC-RP", "export": "app_control", "gen": "T-HR#g1", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "HR-RP", "items": {"policy_enforced": true}},
+    {"id": "B-HR-AU-RP", "export": "audit", "gen": "T-HR#g1", "control": "audit", "group": "hall", "control_version": "au-1", "attached_receipt": "HR-RP", "items": {"enabled": true}},
+
+    {"id": "B-HR2-DE-CP", "export": "disk_encryption", "gen": "T-HR2#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "HR2-CP", "items": {"encryption_enabled": true}},
+    {"id": "B-HR2-AC-CP", "export": "app_control", "gen": "T-HR2#g1", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "HR2-CP", "items": {"policy_enforced": true}},
+    {"id": "B-HR2-AU-CP", "export": "audit", "gen": "T-HR2#g1", "control": "audit", "group": "hall", "control_version": "au-1", "attached_receipt": "HR2-CP", "items": {"enabled": true}}
+  ]
+}

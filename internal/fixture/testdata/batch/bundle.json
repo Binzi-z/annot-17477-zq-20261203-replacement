@@ -1,0 +1,187 @@
+{
+  "meta": {"name": "batch-demo", "description": "Synthetic batch covering always-compliant chains, same-name reinstall, group migration, half rollback, ordering sensitivity, partial exports, a proven violation, and a revocation with a frozen signed view."},
+  "devices": [
+    {"name": "WIN-OK", "scope": "terminal", "group": "hall",
+     "generations": [{"seq": 1, "id": "WIN-OK#g1", "install_id": "inst-ok-0001", "group": "hall"}]},
+    {"name": "WIN-DUP", "scope": "terminal", "group": "hall",
+     "generations": [
+       {"seq": 1, "id": "WIN-DUP#g1", "install_id": "inst-dup-old", "group": "hall"},
+       {"seq": 2, "id": "WIN-DUP#g2", "install_id": "inst-dup-new", "group": "hall"}
+     ]},
+    {"name": "WIN-MOVE", "scope": "terminal", "group": "hall",
+     "generations": [{"seq": 1, "id": "WIN-MOVE#g1", "install_id": "inst-move-0001", "group": "finance",
+       "group_history": [{"group": "hall"}, {"group": "finance", "since_receipt": "MOVE-MV"}]}]},
+    {"name": "WIN-HALF", "scope": "terminal", "group": "hall",
+     "generations": [{"seq": 1, "id": "WIN-HALF#g1", "install_id": "inst-half-0001", "group": "hall"}]},
+    {"name": "WIN-ORD", "scope": "terminal", "group": "hall",
+     "generations": [{"seq": 1, "id": "WIN-ORD#g1", "install_id": "inst-ord-0001", "group": "hall"}]},
+    {"name": "WIN-GAP", "scope": "terminal", "group": "hall",
+     "generations": [{"seq": 1, "id": "WIN-GAP#g1", "install_id": "inst-gap-0001", "group": "hall"}]},
+    {"name": "WIN-BAD", "scope": "terminal", "group": "hall",
+     "generations": [{"seq": 1, "id": "WIN-BAD#g1", "install_id": "inst-bad-0001", "group": "hall"}]},
+    {"name": "WIN-REV", "scope": "terminal", "group": "hall",
+     "generations": [{"seq": 1, "id": "WIN-REV#g1", "install_id": "inst-rev-0001", "group": "hall"}]}
+  ],
+  "baseline_initial": [
+    {"tier": "group", "group": "hall", "revision": "v1"},
+    {"tier": "group", "group": "finance", "revision": "v1"}
+  ],
+  "baselines": [
+    {"id": "bl-hall-v1", "tier": "group", "group": "hall", "revision": "v1", "scope": "terminal",
+     "requirements": [
+       {"control": "disk_encryption", "item": "encryption_enabled", "op": "eq", "value": true},
+       {"control": "app_control", "item": "policy_enforced", "op": "eq", "value": true},
+       {"control": "audit", "item": "enabled", "op": "eq", "value": true}]},
+    {"id": "bl-hall-v2", "tier": "group", "group": "hall", "revision": "v2", "scope": "terminal",
+     "requirements": [
+       {"control": "disk_encryption", "item": "encryption_enabled", "op": "eq", "value": true},
+       {"control": "disk_encryption", "item": "cipher", "op": "eq", "value": "AES-256"},
+       {"control": "app_control", "item": "policy_enforced", "op": "eq", "value": true},
+       {"control": "app_control", "item": "mode", "op": "eq", "value": "enforce"},
+       {"control": "audit", "item": "enabled", "op": "eq", "value": true},
+       {"control": "audit", "item": "log_level", "op": "eq", "value": "full"}]},
+    {"id": "bl-fin-v1", "tier": "group", "group": "finance", "revision": "v1", "scope": "terminal",
+     "requirements": [
+       {"control": "disk_encryption", "item": "encryption_enabled", "op": "eq", "value": true},
+       {"control": "app_control", "item": "policy_enforced", "op": "eq", "value": true},
+       {"control": "audit", "item": "enabled", "op": "eq", "value": true}]}
+  ],
+  "receipts": [
+    {"id": "SW-HALL", "kind": "baseline_switch",
+     "activations": [{"tier": "group", "group": "hall", "revision": "v2"}], "note": "hall v1->v2"},
+    {"id": "SW-FIN", "kind": "baseline_switch",
+     "activations": [{"tier": "group", "group": "finance", "revision": "v1"}], "note": "finance stays v1"},
+
+    {"id": "OK-CHG", "kind": "change", "gen": "WIN-OK#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "depends_on": ["SW-HALL"], "baseline_refs": ["bl-hall-v2"], "control_version": "policy-v2"},
+    {"id": "OK-CP", "kind": "checkpoint", "gen": "WIN-OK#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "depends_on": ["OK-CHG"], "baseline_refs": ["bl-hall-v1"], "control_version": "policy-v1"},
+    {"id": "OK-RB", "kind": "rollback", "gen": "WIN-OK#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "sourceCheckpoint": "OK-CP", "depends_on": ["OK-CP"], "baseline_refs": ["bl-hall-v1"]},
+    {"id": "OK-RP", "kind": "republish", "gen": "WIN-OK#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "depends_on": ["OK-RB"], "baseline_refs": ["bl-hall-v2"], "control_version": "policy-v2"},
+
+    {"id": "D1-CHG", "kind": "change", "gen": "WIN-DUP#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "baseline_refs": ["bl-hall-v1"]},
+    {"id": "D1-CP", "kind": "checkpoint", "gen": "WIN-DUP#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "baseline_refs": ["bl-hall-v1"]},
+    {"id": "D1-RB", "kind": "rollback", "gen": "WIN-DUP#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "sourceCheckpoint": "D1-CP", "depends_on": ["D1-CP"], "baseline_refs": ["bl-hall-v1"]},
+
+    {"id": "D2-CHG", "kind": "change", "gen": "WIN-DUP#g2", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "depends_on": ["SW-HALL"], "baseline_refs": ["bl-hall-v2"]},
+    {"id": "D2-CP", "kind": "checkpoint", "gen": "WIN-DUP#g2", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "depends_on": ["D2-CHG"], "baseline_refs": ["bl-hall-v1"]},
+    {"id": "D2-RB", "kind": "rollback", "gen": "WIN-DUP#g2", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "sourceCheckpoint": "D2-CP", "depends_on": ["D2-CP"], "baseline_refs": ["bl-hall-v1"]},
+    {"id": "D2-RP", "kind": "republish", "gen": "WIN-DUP#g2", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "depends_on": ["D2-RB"], "baseline_refs": ["bl-hall-v2"]},
+
+    {"id": "MOVE-MV", "kind": "group_move", "gen": "WIN-MOVE#g1", "to_group": "finance", "group": "hall"},
+    {"id": "MV1-CHG", "kind": "change", "gen": "WIN-MOVE#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "baseline_refs": ["bl-hall-v1"]},
+    {"id": "MV-CP", "kind": "checkpoint", "gen": "WIN-MOVE#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "baseline_refs": ["bl-hall-v1"]},
+    {"id": "MV-RB", "kind": "rollback", "gen": "WIN-MOVE#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "sourceCheckpoint": "MV-CP", "depends_on": ["MV-CP"], "baseline_refs": ["bl-hall-v1"]},
+    {"id": "MV2-CHG", "kind": "change", "gen": "WIN-MOVE#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "finance", "depends_on": ["MOVE-MV", "SW-FIN"], "baseline_refs": ["bl-fin-v1"]},
+
+    {"id": "HF-CHG", "kind": "change", "gen": "WIN-HALF#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "baseline_refs": ["bl-hall-v1"]},
+    {"id": "HF-CP", "kind": "checkpoint", "gen": "WIN-HALF#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "baseline_refs": ["bl-hall-v1"], "note": "audit row missing"},
+    {"id": "HF-RB", "kind": "rollback", "gen": "WIN-HALF#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "sourceCheckpoint": "HF-CP", "depends_on": ["HF-CP"], "baseline_refs": ["bl-hall-v1"]},
+    {"id": "HF-RP", "kind": "republish", "gen": "WIN-HALF#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "depends_on": ["HF-RB"], "baseline_refs": ["bl-hall-v1"]},
+
+    {"id": "ORD-CHG", "kind": "change", "gen": "WIN-ORD#g1", "control": "audit",
+     "group": "hall", "baseline_refs": ["bl-hall-v2"], "control_version": "au-2.0"},
+    {"id": "ORD-CP", "kind": "checkpoint", "gen": "WIN-ORD#g1", "control": "audit",
+     "group": "hall", "baseline_refs": ["bl-hall-v1"], "control_version": "au-1.0"},
+    {"id": "ORD-RB", "kind": "rollback", "gen": "WIN-ORD#g1", "control": "audit",
+     "group": "hall", "sourceCheckpoint": "ORD-CP", "depends_on": ["ORD-CP"], "note": "unpinned baseline context"},
+    {"id": "ORD-RP", "kind": "republish", "gen": "WIN-ORD#g1", "control": "audit",
+     "group": "hall", "depends_on": ["ORD-CHG"], "baseline_refs": ["bl-hall-v2"], "control_version": "au-2.0"},
+
+    {"id": "GAP-CHG", "kind": "change", "gen": "WIN-GAP#g1", "controls": ["disk_encryption", "app_control", "audit"],
+     "group": "hall", "baseline_refs": ["bl-hall-v2"], "note": "only disk export row present"},
+
+    {"id": "BAD-CHG", "kind": "change", "gen": "WIN-BAD#g1", "control": "audit",
+     "group": "hall", "baseline_refs": ["bl-hall-v2"], "control_version": "au-2.0"},
+
+    {"id": "REV-CP", "kind": "checkpoint", "gen": "WIN-REV#g1", "control": "audit",
+     "group": "hall", "baseline_refs": ["bl-hall-v1"], "control_version": "au-1.0"}
+  ],
+  "blocks": [
+    {"id": "OK-DE-CHG", "export": "disk_encryption", "gen": "WIN-OK#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-v2", "attached_receipt": "OK-CHG", "items": {"encryption_enabled": true, "cipher": "AES-256"}},
+    {"id": "OK-AC-CHG", "export": "app_control", "gen": "WIN-OK#g1", "control": "app_control", "group": "hall", "control_version": "ac-v2", "attached_receipt": "OK-CHG", "items": {"policy_enforced": true, "mode": "enforce"}},
+    {"id": "OK-AU-CHG", "export": "audit", "gen": "WIN-OK#g1", "control": "audit", "group": "hall", "control_version": "au-v2", "attached_receipt": "OK-CHG", "items": {"enabled": true, "log_level": "full"}},
+    {"id": "OK-DE-CP", "export": "disk_encryption", "gen": "WIN-OK#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-v1", "attached_receipt": "OK-CP", "items": {"encryption_enabled": true}},
+    {"id": "OK-AC-CP", "export": "app_control", "gen": "WIN-OK#g1", "control": "app_control", "group": "hall", "control_version": "ac-v1", "attached_receipt": "OK-CP", "items": {"policy_enforced": true}},
+    {"id": "OK-AU-CP", "export": "audit", "gen": "WIN-OK#g1", "control": "audit", "group": "hall", "control_version": "au-v1", "attached_receipt": "OK-CP", "items": {"enabled": true}},
+    {"id": "OK-DE-RP", "export": "disk_encryption", "gen": "WIN-OK#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-v2", "attached_receipt": "OK-RP", "items": {"encryption_enabled": true, "cipher": "AES-256"}},
+    {"id": "OK-AC-RP", "export": "app_control", "gen": "WIN-OK#g1", "control": "app_control", "group": "hall", "control_version": "ac-v2", "attached_receipt": "OK-RP", "items": {"policy_enforced": true, "mode": "enforce"}},
+    {"id": "OK-AU-RP", "export": "audit", "gen": "WIN-OK#g1", "control": "audit", "group": "hall", "control_version": "au-v2", "attached_receipt": "OK-RP", "items": {"enabled": true, "log_level": "full"}},
+
+    {"id": "D1-DE-CHG", "export": "disk_encryption", "gen": "WIN-DUP#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "D1-CHG", "items": {"encryption_enabled": true}},
+    {"id": "D1-AC-CHG", "export": "app_control", "gen": "WIN-DUP#g1", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "D1-CHG", "items": {"policy_enforced": true}},
+    {"id": "D1-AU-CHG", "export": "audit", "gen": "WIN-DUP#g1", "control": "audit", "group": "hall", "control_version": "au-1", "attached_receipt": "D1-CHG", "items": {"enabled": true}},
+    {"id": "D1-DE-CP", "export": "disk_encryption", "gen": "WIN-DUP#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "D1-CP", "items": {"encryption_enabled": true}},
+    {"id": "D1-AC-CP", "export": "app_control", "gen": "WIN-DUP#g1", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "D1-CP", "items": {"policy_enforced": true}},
+    {"id": "D1-AU-CP", "export": "audit", "gen": "WIN-DUP#g1", "control": "audit", "group": "hall", "control_version": "au-1", "attached_receipt": "D1-CP", "items": {"enabled": true}},
+
+    {"id": "D2-DE-CHG", "export": "disk_encryption", "gen": "WIN-DUP#g2", "control": "disk_encryption", "group": "hall", "control_version": "de-2", "attached_receipt": "D2-CHG", "items": {"encryption_enabled": true, "cipher": "AES-256"}},
+    {"id": "D2-AC-CHG", "export": "app_control", "gen": "WIN-DUP#g2", "control": "app_control", "group": "hall", "control_version": "ac-2", "attached_receipt": "D2-CHG", "items": {"policy_enforced": true, "mode": "enforce"}},
+    {"id": "D2-AU-CHG", "export": "audit", "gen": "WIN-DUP#g2", "control": "audit", "group": "hall", "control_version": "au-2", "attached_receipt": "D2-CHG", "items": {"enabled": true, "log_level": "full"}},
+    {"id": "D2-DE-CP", "export": "disk_encryption", "gen": "WIN-DUP#g2", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "D2-CP", "items": {"encryption_enabled": true}},
+    {"id": "D2-AC-CP", "export": "app_control", "gen": "WIN-DUP#g2", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "D2-CP", "items": {"policy_enforced": true}},
+    {"id": "D2-AU-CP", "export": "audit", "gen": "WIN-DUP#g2", "control": "audit", "group": "hall", "control_version": "au-1", "attached_receipt": "D2-CP", "items": {"enabled": true}},
+    {"id": "D2-DE-RP", "export": "disk_encryption", "gen": "WIN-DUP#g2", "control": "disk_encryption", "group": "hall", "control_version": "de-2", "attached_receipt": "D2-RP", "items": {"encryption_enabled": true, "cipher": "AES-256"}},
+    {"id": "D2-AC-RP", "export": "app_control", "gen": "WIN-DUP#g2", "control": "app_control", "group": "hall", "control_version": "ac-2", "attached_receipt": "D2-RP", "items": {"policy_enforced": true, "mode": "enforce"}},
+    {"id": "D2-AU-RP", "export": "audit", "gen": "WIN-DUP#g2", "control": "audit", "group": "hall", "control_version": "au-2", "attached_receipt": "D2-RP", "items": {"enabled": true, "log_level": "full"}},
+
+    {"id": "MV1-DE", "export": "disk_encryption", "gen": "WIN-MOVE#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "MV1-CHG", "items": {"encryption_enabled": true}},
+    {"id": "MV1-AC", "export": "app_control", "gen": "WIN-MOVE#g1", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "MV1-CHG", "items": {"policy_enforced": true}},
+    {"id": "MV1-AU", "export": "audit", "gen": "WIN-MOVE#g1", "control": "audit", "group": "hall", "control_version": "au-1", "attached_receipt": "MV1-CHG", "items": {"enabled": true}},
+    {"id": "MV-CP-DE", "export": "disk_encryption", "gen": "WIN-MOVE#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "MV-CP", "items": {"encryption_enabled": true}},
+    {"id": "MV-CP-AC", "export": "app_control", "gen": "WIN-MOVE#g1", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "MV-CP", "items": {"policy_enforced": true}},
+    {"id": "MV-CP-AU", "export": "audit", "gen": "WIN-MOVE#g1", "control": "audit", "group": "hall", "control_version": "au-1", "attached_receipt": "MV-CP", "items": {"enabled": true}},
+    {"id": "MV2-DE", "export": "disk_encryption", "gen": "WIN-MOVE#g1", "control": "disk_encryption", "group": "finance", "control_version": "de-1.1", "attached_receipt": "MV2-CHG", "items": {"encryption_enabled": true}},
+    {"id": "MV2-AC", "export": "app_control", "gen": "WIN-MOVE#g1", "control": "app_control", "group": "finance", "control_version": "ac-1.1", "attached_receipt": "MV2-CHG", "items": {"policy_enforced": true}},
+    {"id": "MV2-AU", "export": "audit", "gen": "WIN-MOVE#g1", "control": "audit", "group": "finance", "control_version": "au-1.1", "attached_receipt": "MV2-CHG", "items": {"enabled": true}},
+
+    {"id": "HF-DE-CHG", "export": "disk_encryption", "gen": "WIN-HALF#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "HF-CHG", "items": {"encryption_enabled": true}},
+    {"id": "HF-AC-CHG", "export": "app_control", "gen": "WIN-HALF#g1", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "HF-CHG", "items": {"policy_enforced": true}},
+    {"id": "HF-AU-CHG", "export": "audit", "gen": "WIN-HALF#g1", "control": "audit", "group": "hall", "control_version": "au-1", "attached_receipt": "HF-CHG", "items": {"enabled": true}},
+    {"id": "HF-DE-CP", "export": "disk_encryption", "gen": "WIN-HALF#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "HF-CP", "items": {"encryption_enabled": true}},
+    {"id": "HF-AC-CP", "export": "app_control", "gen": "WIN-HALF#g1", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "HF-CP", "items": {"policy_enforced": true}},
+    {"id": "HF-DE-RP", "export": "disk_encryption", "gen": "WIN-HALF#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-1", "attached_receipt": "HF-RP", "items": {"encryption_enabled": true}},
+    {"id": "HF-AC-RP", "export": "app_control", "gen": "WIN-HALF#g1", "control": "app_control", "group": "hall", "control_version": "ac-1", "attached_receipt": "HF-RP", "items": {"policy_enforced": true}},
+    {"id": "HF-AU-RP", "export": "audit", "gen": "WIN-HALF#g1", "control": "audit", "group": "hall", "control_version": "au-1", "attached_receipt": "HF-RP", "items": {"enabled": true}},
+
+    {"id": "ORD-AU-CHG", "export": "audit", "gen": "WIN-ORD#g1", "control": "audit", "group": "hall", "control_version": "au-2.0", "attached_receipt": "ORD-CHG", "items": {"enabled": true, "log_level": "full"}},
+    {"id": "ORD-AU-CP", "export": "audit", "gen": "WIN-ORD#g1", "control": "audit", "group": "hall", "control_version": "au-1.0", "attached_receipt": "ORD-CP", "items": {"enabled": true, "log_level": "standard"}},
+    {"id": "ORD-AU-RP", "export": "audit", "gen": "WIN-ORD#g1", "control": "audit", "group": "hall", "control_version": "au-2.0", "attached_receipt": "ORD-RP", "items": {"enabled": true, "log_level": "full"}},
+
+    {"id": "GAP-DE", "export": "disk_encryption", "gen": "WIN-GAP#g1", "control": "disk_encryption", "group": "hall", "control_version": "de-2", "attached_receipt": "GAP-CHG", "items": {"encryption_enabled": true, "cipher": "AES-256"}},
+
+    {"id": "BAD-AU", "export": "audit", "gen": "WIN-BAD#g1", "control": "audit", "group": "hall", "control_version": "au-2.0", "attached_receipt": "BAD-CHG", "items": {"enabled": true, "log_level": "basic"}},
+
+    {"id": "REV-AU", "export": "audit", "gen": "WIN-REV#g1", "control": "audit", "group": "hall", "control_version": "au-1.0", "attached_receipt": "REV-CP", "items": {"enabled": true}}
+  ],
+  "revocations": [
+    {"receipt_id": "REV-CP", "revoked_at": "2026-12-04T08:00:00Z", "reason": "synthetic erroneous checkpoint; demo of frozen signed view and incremental recompute"}
+  ],
+  "signed": [
+    {"id": "ACC-REV", "gen": "WIN-REV#g1", "control": "audit", "classification": "always_compliant",
+     "control_versions": ["au-1.0"], "receipt_ids": ["REV-CP"], "block_ids": ["REV-AU"],
+     "signed_at": "2026-12-01T09:30:00Z", "signed_by": "acceptance-bot", "view_digest": "sha256:batch-rev-frozen",
+     "note": "signed before revocation; the current recomputed view is insufficient but this conclusion is retained"},
+    {"id": "ACC-OK-DE", "gen": "WIN-OK#g1", "control": "disk_encryption", "classification": "always_compliant",
+     "control_versions": ["de-v1", "de-v2"], "receipt_ids": ["SW-HALL", "OK-CHG", "OK-CP", "OK-RB", "OK-RP"],
+     "block_ids": ["OK-DE-CHG", "OK-DE-CP", "OK-DE-RP"], "signed_at": "2026-12-01T10:00:00Z",
+     "signed_by": "acceptance-bot", "view_digest": "sha256:batch-ok-de", "note": "stable chain; unaffected by the REV-CP revocation"}
+  ]
+}
